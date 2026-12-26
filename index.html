@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scentify | بانک اطلاعات تخصصی عطرها</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <div class="brand">
+                <i class="fa-solid fa-flask-vial logo-icon"></i>
+                <span class="brand-name">SCENTIFY</span>
+                <span class="brand-tagline">| سنتیفای</span>
+            </div>
+            <nav class="nav-links">
+                <a href="#hero" class="active"><i class="fa-solid fa-house"></i> خانه</a>
+                <a href="#pyramid"><i class="fa-solid fa-layer-group"></i> هرم بویایی</a>
+                <a href="#search-section"><i class="fa-solid fa-magnifying-glass"></i> جستجوی پیشرفته</a>
+                <a href="#retailers"><i class="fa-solid fa-store"></i> فروشگاه‌های معتبر</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="btn btn-outline" id="btn-favorites">
+                    <i class="fa-solid fa-heart"></i> نشان‌شده‌ها (<span id="fav-count">0</span>)
+                </button>
+                <button class="btn btn-primary" id="btn-compare">
+                    <i class="fa-solid fa-scale-balanced"></i> مقایسه (<span id="compare-count">0</span>)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="hero" class="hero">
+        <div class="container hero-content">
+            <h1 class="hero-title">بانک اطلاعات تخصصی عطرها</h1>
+            <p class="hero-subtitle">کالبدشکافی دقیق هرم بویایی، آکوردهای اصلی و شناسنامه جامع عطرهای بین‌المللی</p>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <span class="stat-number" id="total-perfumes-count">--</span>
+                    <span class="stat-label">عطر ثبت‌شده</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="total-brands-count">--</span>
+                    <span class="stat-label">برند معتبر</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">۱۰۰٪</span>
+                    <span class="stat-label">هرم بویایی کامل</span>
+                </div>
+            </div>
+            <div class="hero-buttons">
+                <a href="#search-section" class="btn btn-primary btn-large"><i class="fa-solid fa-compass"></i> مشاهده بانک عطرها</a>
+                <button class="btn btn-secondary btn-large" id="btn-random-perfume"><i class="fa-solid fa-shuffle"></i> پیشنهاد تصادفی عطر</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Olfactory Pyramid Interactive Visualizer -->
+    <section id="pyramid" class="pyramid-section">
+        <div class="container">
+            <h2 class="section-title">کالبدشکافی هرم بویایی</h2>
+            <p class="section-subtitle">برای فیلتر عطرها، روی هر سطح یا نت کلیک کنید</p>
+
+            <div class="pyramid-visual">
+                <!-- Top Notes -->
+                <div class="pyramid-tier top-tier" data-tier="top">
+                    <div class="tier-header">
+                        <i class="fa-solid fa-wind"></i>
+                        <span>نت‌های ابتدایی (Top Notes)</span>
+                    </div>
+                    <p class="tier-desc">اولین رایحه‌ای که پس از اسپری احساس می‌شود (ماندگاری ۵ تا ۱۵ دقیقه)</p>
+                    <div class="note-chips" id="top-notes-chips"></div>
+                </div>
+
+                <!-- Heart Notes -->
+                <div class="pyramid-tier heart-tier" data-tier="heart">
+                    <div class="tier-header">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                        <span>نت‌های میانی (Heart Notes)</span>
+                    </div>
+                    <p class="tier-desc">قلب عطر و شخصیت اصلی رایحه (ماندگاری ۲ تا ۴ ساعت)</p>
+                    <div class="note-chips" id="heart-notes-chips"></div>
+                </div>
+
+                <!-- Base Notes -->
+                <div class="pyramid-tier base-tier" data-tier="base">
+                    <div class="tier-header">
+                        <i class="fa-solid fa-tree"></i>
+                        <span>نت‌های پایانی (Base Notes)</span>
+                    </div>
+                    <p class="tier-desc">پایه و ماندگارترین بخش عطر روی پوست (ماندگاری ۶ تا ۲۴+ ساعت)</p>
+                    <div class="note-chips" id="base-notes-chips"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Search & Filter Section -->
+    <section id="search-section" class="search-section">
+        <div class="container">
+            <h2 class="section-title">جستجو و فیلتر پیشرفته</h2>
+
+            <div class="filter-panel">
+                <div class="search-bar-wrapper">
+                    <i class="fa-solid fa-search search-icon"></i>
+                    <input type="text" id="search-input" placeholder="نام عطر، برند یا نت بویایی (فارسی / انگلیسی)...">
+                </div>
+
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-copyright"></i> برند</label>
+                        <select id="filter-brand">
+                            <option value="">همه برندها</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-droplet"></i> گروه بویایی</label>
+                        <select id="filter-family">
+                            <option value="">همه گروه‌ها</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-cloud-sun"></i> فصل مناسب</label>
+                        <select id="filter-season">
+                            <option value="">همه فصول</option>
+                            <option value="بهار">بهار</option>
+                            <option value="تابستان">تابستان</option>
+                            <option value="پاییز">پاییز</option>
+                            <option value="زمستان">زمستان</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-mars-venus"></i> جنسیت</label>
+                        <select id="filter-gender">
+                            <option value="">همه</option>
+                            <option value="مردانه">مردانه</option>
+                            <option value="زنانه">زنانه</option>
+                            <option value="اسپرت / عمومی">اسپرت / عمومی</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="btn btn-secondary" id="btn-reset-filters">
+                        <i class="fa-solid fa-rotate-left"></i> پاک کردن فیلترها
+                    </button>
+                    <span class="results-count" id="results-count">در حال بارگیری…</span>
+                </div>
+            </div>
+
+            <!-- Fragrance Cards Grid -->
+            <div class="fragrance-grid" id="fragrance-grid"></div>
+        </div>
+    </section>
+
+    <!-- Retailers Section -->
+    <section id="retailers" class="retailers-section">
+        <div class="container">
+            <h2 class="section-title">فروشگاه‌های معتبر عرضه‌کننده عطر در ایران</h2>
+            <p class="section-subtitle">خرید و پرداخت مستقیم در وب‌سایت خود فروشنده انجام می‌شود. قیمت و اصالت را پیش از خرید بررسی کنید.</p>
+            <div class="retailer-cards" id="retailer-list"></div>
+        </div>
+    </section>
+
+    <!-- Modal: Fragrance Detail -->
+    <div class="modal" id="modal-detail">
+        <div class="modal-content">
+            <button class="modal-close" id="close-detail">&times;</button>
+            <div class="modal-body" id="detail-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Comparison Matrix -->
+    <div class="modal" id="modal-compare">
+        <div class="modal-content modal-large">
+            <button class="modal-close" id="close-compare">&times;</button>
+            <h2>مقایسه تخصصی عطرها</h2>
+            <div class="modal-body" id="compare-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Favorites -->
+    <div class="modal" id="modal-favs">
+        <div class="modal-content">
+            <button class="modal-close" id="close-favs">&times;</button>
+            <h2>عطرهای نشان‌شده شما</h2>
+            <div class="modal-body" id="favs-body"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-content">
+            <div class="footer-brand">
+                <h3>SCENTIFY</h3>
+                <p>بانک اطلاعات تخصصی و مرجع تحلیل هرم بویایی عطرهای جهان</p>
+            </div>
+            <div class="footer-links">
+                <p>منابع داده: Scento API, 10ML Index & Fragrance Hunter</p>
+                <p>&copy; 2026 Scentify - تمامی حقوق محفوظ است.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
