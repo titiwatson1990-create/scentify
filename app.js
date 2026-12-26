@@ -8,14 +8,43 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
 });
 
+// Convert the verified V8 catalog to the legacy layout without inventing fields.
+const asText = (value) => typeof value === 'string' ? value : '';
+const asArray = (value) => Array.isArray(value) ? value.filter(v => typeof v === 'string') : [];
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function normalizePerfume(row) {
+    if (!row || typeof row.id !== 'string' || !/^[A-Za-z0-9._-]+$/.test(row.id) || !asText(row.name) || !asText(row.brand)) return null;
+    const families = asArray(row.family);
+    return {
+        id: row.id,
+        titleFa: asText(row.name_fa) || row.name,
+        titleEn: row.name,
+        brand: row.brand,
+        brandFa: asText(row.brand_fa),
+        families,
+        family: families.join('، ') || 'نامشخص',
+        gender: row.gender === 'مشترک' ? 'اسپرت / عمومی' : asText(row.gender) || 'نامشخص',
+        seasons: asArray(row.seasons),
+        accords: asArray(row.accords),
+        notes: asArray(row.notes),
+        pyramid: {top: asArray(row.top), heart: asArray(row.heart), base: asArray(row.base)},
+        longevity: row.longevity ?? 'نامشخص',
+        projection: row.sillage ?? 'نامشخص',
+        source: asText(row.source_url)
+    };
+}
+
 async function fetchPerfumes() {
     try {
         const response = await fetch('data/fragrances.json');
-        perfumesData = await response.json();
+        if (!response.ok) throw new Error('Catalog HTTP ' + response.status);
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid catalog');
+        perfumesData = data.map(normalizePerfume).filter(Boolean);
         initUI();
     } catch (err) {
         console.error('Error loading data:', err);
-        document.getElementById('results-count').innerText = 'خطا در نوارگیری داده‌ها';
+        document.getElementById('results-count').innerText = 'خطا در بارگیری داده‌ها';
     }
 }
 
@@ -41,7 +70,7 @@ function populateFilters(brands) {
         brandSelect.appendChild(opt);
     });
 
-    const families = [...new Set(perfumesData.map(p => p.family))];
+    const families = [...new Set(perfumesData.flatMap(p => p.families.length ? p.families : ['نامشخص']))];
     const familySelect = document.getElementById('filter-family');
     families.forEach(f => {
         const opt = document.createElement('option');
@@ -101,19 +130,19 @@ function renderGrid(list) {
 
         card.innerHTML = `
             <div class="card-header">
-                <span class="card-brand">${p.brand}</span>
-                <h3 class="card-title">${p.titleFa} <small>(${p.titleEn})</small></h3>
-                <span class="card-subtitle">${p.family} | ${p.gender}</span>
+                <span class="card-brand">${escapeHtml(p.brand)}</span>
+                <h3 class="card-title">${escapeHtml(p.titleFa)} <small>(${escapeHtml(p.titleEn)})</small></h3>
+                <span class="card-subtitle">${escapeHtml(p.family)} | ${escapeHtml(p.gender)}</span>
             </div>
             <div class="card-body">
                 <div>
                     <small style="color:var(--text-muted)">آکوردهای اصلی:</small>
                     <div class="accords-list">
-                        ${p.accords.map(a => `<span class="accord-tag">${a}</span>`).join('')}
+                        ${p.accords.map(a => `<span class="accord-tag">${escapeHtml(a)}</span>`).join('')}
                     </div>
                 </div>
                 <div>
-                    <small style="color:var(--text-muted)">نت ابتدایی:</small> ${p.pyramid.top.join('، ')}
+                    <small style="color:var(--text-muted)">نت ابتدایی:</small> ${escapeHtml(p.pyramid.top.join('، ') || 'نامشخص')}
                 </div>
             </div>
             <div class="card-footer">
@@ -146,12 +175,14 @@ function applyFilters() {
             p.titleFa.toLowerCase().includes(query) ||
             p.titleEn.toLowerCase().includes(query) ||
             p.brand.toLowerCase().includes(query) ||
+            p.brandFa.toLowerCase().includes(query) ||
+            p.notes.some(n => n.toLowerCase().includes(query)) ||
             p.pyramid.top.some(n => n.toLowerCase().includes(query)) ||
             p.pyramid.heart.some(n => n.toLowerCase().includes(query)) ||
             p.pyramid.base.some(n => n.toLowerCase().includes(query));
 
         const matchesBrand = !brand || p.brand === brand;
-        const matchesFamily = !family || p.family === family;
+        const matchesFamily = !family || p.families.includes(family) || (!p.families.length && family === 'نامشخص');
         const matchesSeason = !season || p.seasons.includes(season);
         const matchesGender = !gender || p.gender === gender;
 
@@ -197,27 +228,27 @@ function showDetail(id) {
 
     const body = document.getElementById('detail-body');
     body.innerHTML = `
-        <h2 style="color:var(--primary); margin-bottom:5px;">${p.titleFa} <small>(${p.titleEn})</small></h2>
-        <p style="color:var(--text-muted); margin-bottom:20px;">برند: ${p.brand} | گروه بویایی: ${p.family} | جنسیت: ${p.gender}</p>
+        <h2 style="color:var(--primary); margin-bottom:5px;">${escapeHtml(p.titleFa)} <small>(${escapeHtml(p.titleEn)})</small></h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">برند: ${escapeHtml(p.brand)} | گروه بویایی: ${escapeHtml(p.family)} | جنسیت: ${escapeHtml(p.gender)}</p>
         
         <div style="background:var(--bg-card); padding:15px; border-radius:8px; margin-bottom:15px;">
             <h4><i class="fa-solid fa-layer-group"></i> هرم بویایی</h4>
-            <p><strong>نت ابتدایی:</strong> ${p.pyramid.top.join('، ')}</p>
-            <p><strong>نت میانی:</strong> ${p.pyramid.heart.join('، ')}</p>
-            <p><strong>نت پایانی:</strong> ${p.pyramid.base.join('، ')}</p>
+            <p><strong>نت ابتدایی:</strong> ${escapeHtml(p.pyramid.top.join('، ') || 'نامشخص')}</p>
+            <p><strong>نت میانی:</strong> ${escapeHtml(p.pyramid.heart.join('، ') || 'نامشخص')}</p>
+            <p><strong>نت پایانی:</strong> ${escapeHtml(p.pyramid.base.join('، ') || 'نامشخص')}</p>
         </div>
 
         <div style="margin-bottom:15px;">
             <h4><i class="fa-solid fa-cloud-sun"></i> فصل‌های مناسب</h4>
-            <p>${p.seasons.join('، ')}</p>
+            <p>${escapeHtml(p.seasons.join('، ') || 'نامشخص')}</p>
         </div>
 
         <div style="margin-bottom:15px;">
             <h4><i class="fa-solid fa-stopwatch"></i> ماندگاری و پخش بو</h4>
-            <p>ماندگاری: ${p.longevity} | پخش بو: ${p.projection}</p>
+            <p>ماندگاری: ${escapeHtml(p.longevity)} | پخش بو: ${escapeHtml(p.projection)}</p>
         </div>
 
-        <p style="font-size:0.85rem; color:var(--text-muted);">سند منبع: Scento API & Fragrance Index Indexing</p>
+        <p style="font-size:0.85rem; color:var(--text-muted);">منبع: ${escapeHtml(p.source || "ثبت نشده")} </p>
     `;
 
     document.getElementById('modal-detail').style.display = 'flex';
@@ -264,7 +295,7 @@ function showFavoritesModal() {
         body.innerHTML = favItems.map(p => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-color);">
                 <div>
-                    <strong>${p.titleFa}</strong> (${p.brand})
+                    <strong>${escapeHtml(p.titleFa)}</strong> (${escapeHtml(p.brand)})
                 </div>
                 <button class="btn btn-outline btn-sm" onclick="toggleFav('${p.id}'); showFavoritesModal();">حذف</button>
             </div>
@@ -285,16 +316,16 @@ function showCompareModal() {
                 <thead>
                     <tr style="border-bottom:2px solid var(--border-color);">
                         <th style="padding:10px;">مشخصه</th>
-                        ${items.map(p => `<th style="padding:10px; color:var(--primary);">${p.titleFa}</th>`).join('')}
+                        ${items.map(p => `<th style="padding:10px; color:var(--primary);">${escapeHtml(p.titleFa)}</th>`).join('')}
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td style="padding:10px;"><strong>برند</strong></td>${items.map(p => `<td>${p.brand}</td>`).join('')}</tr>
-                    <tr><td style="padding:10px;"><strong>گروه بویایی</strong></td>${items.map(p => `<td>${p.family}</td>`).join('')}</tr>
-                    <tr><td style="padding:10px;"><strong>نت ابتدایی</strong></td>${items.map(p => `<td>${p.pyramid.top.join('، ')}</td>`).join('')}</tr>
-                    <tr><td style="padding:10px;"><strong>نت میانی</strong></td>${items.map(p => `<td>${p.pyramid.heart.join('، ')}</td>`).join('')}</tr>
-                    <tr><td style="padding:10px;"><strong>نت پایانی</strong></td>${items.map(p => `<td>${p.pyramid.base.join('، ')}</td>`).join('')}</tr>
-                    <tr><td style="padding:10px;"><strong>ماندگاری</strong></td>${items.map(p => `<td>${p.longevity}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>برند</strong></td>${items.map(p => `<td>${escapeHtml(p.brand)}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>گروه بویایی</strong></td>${items.map(p => `<td>${escapeHtml(p.family)}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>نت ابتدایی</strong></td>${items.map(p => `<td>${escapeHtml(p.pyramid.top.join('، ') || 'نامشخص')}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>نت میانی</strong></td>${items.map(p => `<td>${escapeHtml(p.pyramid.heart.join('، ') || 'نامشخص')}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>نت پایانی</strong></td>${items.map(p => `<td>${escapeHtml(p.pyramid.base.join('، ') || 'نامشخص')}</td>`).join('')}</tr>
+                    <tr><td style="padding:10px;"><strong>ماندگاری</strong></td>${items.map(p => `<td>${escapeHtml(p.longevity)}</td>`).join('')}</tr>
                 </tbody>
             </table>
         `;
@@ -304,16 +335,16 @@ function showCompareModal() {
 
 function renderRetailers() {
     const list = [
-        { name: "سفیر (Safirstores)", desc: "عرضه‌کننده عطرهای اورجینال نیچ و دیزاینری", link: "#" },
-        { name: "میثم عطر (Meisam Perfume)", desc: "شبکه فروشگاهی عطر و لوازم آرایشی", link: "#" },
-        { name: "عطر افشان (Atrafshan)", desc: "مرجع و فروشگاه تخصصی عطر در ایران", link: "#" }
+        { name: "سفیر (Safirstores)", desc: "عرضه‌کننده عطرهای اورجینال نیچ و دیزاینری", link: "https://www.safirstores.com/" },
+        { name: "روژا (Roja)", desc: "فروشگاه عطر و لوازم آرایشی", link: "https://rojashop.com/" },
+        { name: "عطر افشان (Atrafshan)", desc: "مرجع و فروشگاه تخصصی عطر در ایران", link: "https://www.atrafshan.ir/" }
     ];
     const container = document.getElementById('retailer-list');
     container.innerHTML = list.map(r => `
         <div class="retailer-card">
             <h3>${r.name}</h3>
             <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">${r.desc}</p>
-            <a href="${r.link}" target="_blank" class="btn btn-outline btn-sm">مشاهده در سایت فروشنده</a>
+            <a href="${r.link}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">مشاهده در سایت فروشنده</a>
         </div>
     `).join('');
 }
